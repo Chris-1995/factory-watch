@@ -32,6 +32,15 @@ def issue_number_from_name(name: str) -> int | None:
     return int(tail) if tail.isdigit() else None
 
 
+POLICY_HINTS = ("exceed", "blocked path", "touches a blocked path")
+
+
+def is_policy_stop(run: Run) -> bool:
+    """Größen-Gate oder gesperrter Pfad: da hilft kein automatischer zweiter Versuch."""
+    text = (run.reason or "").lower()
+    return any(hint in text for hint in POLICY_HINTS)
+
+
 def read_runs(state_dir: Path) -> list[Run]:
     runs = []
     for path in sorted(Path(state_dir).glob("runs/*/run.json")):

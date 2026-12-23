@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from . import deploy as dpl
-from .factory import TERMINAL, Factory, Run
+from .factory import TERMINAL, Factory, Run, is_policy_stop
 from .github import GitHub
 from .notify import Notifier
 from .queue import order
@@ -85,15 +85,16 @@ class Watcher:
                     # Alte Merges nicht mehr melden; nur als erledigt merken.
                     self.state.once(f"merged:{run.name}")
             elif run.status == "needs_human":
+                policy = is_policy_stop(run)
                 if not self.fresh(run):
                     # Alte Läufe werden nicht automatisch geweckt, nur gesammelt gemeldet.
                     old_blocked.append(f"#{number}")
-                elif retried.get(run.name, 0) < 1 and retry_done is None:
+                elif not policy and retried.get(run.name, 0) < 1 and retry_done is None:
                     verb = "retry" if run.failed_node else "resume"
                     self.factory.act(verb, run.name, self.dry)
                     retried[run.name] = 1
                     retry_done = (str(number), verb)
-                elif retried.get(run.name, 0) >= 1 and self.state.once(f"blocked:{run.name}"):
+                elif (policy or retried.get(run.name, 0) >= 1) and self.state.once(f"blocked:{run.name}"):
                     blocked_new.append(f"#{number} {run.reason or 'Entscheidung nötig'}")
                     summary["blocked"].append(number)
             elif run.status == "checks_passed":

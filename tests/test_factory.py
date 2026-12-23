@@ -48,6 +48,13 @@ class RunsTest(unittest.TestCase):
             ["systemd-run", "--user", "--collect", "--unit=fw-retry-thread-1000", "/f", "retry", "thread"],
         )
 
+    def test_policy_stop(self):
+        from fw.factory import Run, is_policy_stop
+        base = dict(name="x", status="needs_human", round=1, pr_url="", failed_node="",
+                    issue_number=1, mtime=0)
+        self.assertTrue(is_policy_stop(Run(reason="500 changed lines exceed 200", **base)))
+        self.assertFalse(is_policy_stop(Run(reason="PR conflicts with main", **base)))
+
 
 if __name__ == "__main__":
     unittest.main()

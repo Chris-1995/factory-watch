@@ -126,6 +126,15 @@ class TickTest(unittest.TestCase):
             self.assertEqual(len(factory.acted), 1)
             self.assertTrue(any("Wartet auf dich" in m for m in notifier.sent))
 
+    def test_policy_stop_is_not_retried(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(subs=[{"state": "open"}])
+            factory = FakeFactory([run("x-5", "needs_human", 5, reason="500 changed lines exceed 200")])
+            w, notifier, _ = watcher(tmp, gh, factory)
+            w.tick()
+            self.assertEqual(factory.acted, [])
+            self.assertTrue(any("Wartet auf dich" in m for m in notifier.sent))
+
     def test_old_needs_human_is_not_retried(self):
         with tempfile.TemporaryDirectory() as tmp:
             gh = FakeGh(subs=[{"state": "open"}])
