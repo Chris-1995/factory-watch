@@ -150,7 +150,6 @@ class Watcher:
             url = f"https://github.com/{self.cfg.repo}/issues/{number}"
             self.factory.start(url, self.dry)
             self.state.data.setdefault("started", {})[str(number)] = self.now.isoformat()
-            self.send(f"Starte Issue #{number}: {issue.get('title', '')}")
             summary["started"].append(number)
 
     def deploy(self, issues: list[dict], runs: list[Run], open_numbers: set[int], summary: dict) -> None:

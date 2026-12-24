@@ -105,7 +105,7 @@ class TickTest(unittest.TestCase):
             summary = w.tick()
             self.assertEqual(summary["started"], [5])
             self.assertEqual(factory.started, ["https://github.com/Chris-1995/agent-everywhere/issues/5"])
-            self.assertTrue(any("Starte Issue #5" in m for m in notifier.sent))
+            self.assertFalse(any("Starte Issue" in m for m in notifier.sent))
 
     def test_no_start_while_a_run_is_in_flight(self):
         with tempfile.TemporaryDirectory() as tmp:
