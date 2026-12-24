@@ -38,6 +38,19 @@ class JudgeTest(unittest.TestCase):
         v = judge(issue(body=LANG + "\n- [ ] offen"))
         self.assertEqual(v.reason, "offene Checkbox im Text")
 
+    def test_unchecked_box_under_acceptance_is_allowed(self):
+        body = LANG + "\n## Acceptance criteria\n- [ ] erster Punkt\n- [ ] zweiter Punkt\n"
+        self.assertTrue(judge(issue(body=body)).pickable)
+
+    def test_unchecked_box_under_acceptance_heading_de_is_allowed(self):
+        body = LANG + "\n## Akzeptanzkriterien\n- [ ] erster Punkt\n"
+        self.assertTrue(judge(issue(body=body)).pickable)
+
+    def test_unchecked_box_outside_acceptance_still_rejected(self):
+        body = LANG + "\n## Acceptance criteria\n- [ ] ok\n## Notes\n- [ ] offene Frage\n"
+        v = judge(issue(body=body))
+        self.assertEqual(v.reason, "offene Checkbox im Text")
+
     def test_open_questions_heading_is_rejected(self):
         v = judge(issue(body=LANG + "\n## Open questions\nWas denn?"))
         self.assertIn("offene Fragen", v.reason)

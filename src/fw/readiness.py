@@ -11,8 +11,13 @@ QUESTION_HEADING = re.compile(
     r"^#{1,6}\s*(open questions?|questions?|offene fragen?|decisions?|entscheidungen?|zu klären|tbd)\b",
     re.IGNORECASE | re.MULTILINE,
 )
+ACCEPTANCE_HEADING = re.compile(
+    r"^#{1,6}\s*(acceptance criteria|acceptance|akzeptanzkriterien|abnahmekriterien)\b",
+    re.IGNORECASE,
+)
+HEADING = re.compile(r"^(#{1,6})\s+")
 PLACEHOLDER = re.compile(r"\b(TBD|TODO)\b")
-OPEN_BOX = re.compile(r"^\s*[-*]\s*\[ \]", re.MULTILINE)
+OPEN_BOX = re.compile(r"^\s*[-*]\s*\[ \]")
 BLOCKED = re.compile(r"blocked by[^\n#]*#(\d+)", re.IGNORECASE)
 
 
@@ -36,6 +41,24 @@ def assignee_names(issue: dict) -> list[str]:
     return [a for a in out if a]
 
 
+def _open_box_outside_acceptance(body: str) -> bool:
+    """Offene Checkbox blockiert nur außerhalb von Akzeptanzkriterien."""
+    in_acceptance = False
+    acceptance_level = 0
+    for line in body.splitlines():
+        h = HEADING.match(line)
+        if h:
+            level = len(h.group(1))
+            if ACCEPTANCE_HEADING.match(line):
+                in_acceptance = True
+                acceptance_level = level
+            elif in_acceptance and level <= acceptance_level:
+                in_acceptance = False
+        if OPEN_BOX.match(line) and not in_acceptance:
+            return True
+    return False
+
+
 def judge(issue: dict, open_numbers: set[int] | None = None, has_run: bool = False) -> Verdict:
     """Erstes zutreffendes Hindernis gewinnt; der Grund ist für den Bericht gedacht."""
     open_numbers = open_numbers or set()
@@ -52,7 +75,7 @@ def judge(issue: dict, open_numbers: set[int] | None = None, has_run: bool = Fal
     body = (issue.get("body") or "").strip()
     if len(body) < 120:
         return Verdict(False, "Rumpf zu dünn")
-    if OPEN_BOX.search(body):
+    if _open_box_outside_acceptance(body):
         return Verdict(False, "offene Checkbox im Text")
     m = QUESTION_HEADING.search(body)
     if m:
