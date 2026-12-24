@@ -115,6 +115,15 @@ class TickTest(unittest.TestCase):
             w.tick()
             self.assertEqual(factory.started, [])
 
+    def test_ready_run_does_not_block_queue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(issues=[issue(5, labels=["bug"])], subs=[{"state": "open"}])
+            factory = FakeFactory([replace(run("x-5", "ready", 5), round=0)])
+            w, _, _ = watcher(tmp, gh, factory)
+            summary = w.tick()
+            self.assertEqual(summary["started"], [5])
+            self.assertEqual(factory.started, ["https://github.com/Chris-1995/agent-everywhere/issues/5"])
+
     def test_needs_human_retried_once_then_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             gh = FakeGh(subs=[{"state": "open"}])

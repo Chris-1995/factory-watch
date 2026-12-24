@@ -12,6 +12,9 @@ from .queue import order
 from .readiness import judge, label_names
 from .state import State
 
+# Läufe, die keinen aktiven Agenten haben und neu angestoßen werden müssen.
+NOT_RUNNING = {"ready", "issue_loaded"}
+
 
 def _moment(value: str):
     """ISO-Zeit lesen; GitHub schreibt Z, wir schreiben einen Offset."""
@@ -61,7 +64,10 @@ class Watcher:
         return (self.now - when).total_seconds() < 30 * 60
 
     def has_run(self, number: int, runs: list[Run]) -> bool:
-        return self.started_recently(number) or any(r.issue_number == number for r in runs)
+        return self.started_recently(number) or any(
+            r.issue_number == number and r.status not in NOT_RUNNING
+            for r in runs
+        )
 
     def send(self, text: str) -> None:
         self.notifier.send(text)
@@ -120,7 +126,10 @@ class Watcher:
         self.state.set("blocked_old", sorted(set(old_blocked)))
 
     def start_next(self, issues: list[dict], runs: list[Run], open_numbers: set[int], summary: dict) -> None:
-        in_flight = [r for r in runs if r.status not in TERMINAL and self.fresh(r)]
+        in_flight = [
+            r for r in runs
+            if r.status not in TERMINAL and r.status not in NOT_RUNNING and self.fresh(r)
+        ]
         if in_flight:
             self.state.set("idle", "")
             return
@@ -153,7 +162,10 @@ class Watcher:
             if subs or queue:
                 # Die Map ist bekannt und nicht fertig: kein Rückfall.
                 return
-            in_flight = [r for r in runs if r.status not in TERMINAL and self.fresh(r)]
+            in_flight = [
+                r for r in runs
+                if r.status not in TERMINAL and r.status not in NOT_RUNNING and self.fresh(r)
+            ]
             pickbar = any(
                 judge(i, open_numbers, has_run=self.has_run(int(i["number"]), runs)).pickable
                 for i in issues
