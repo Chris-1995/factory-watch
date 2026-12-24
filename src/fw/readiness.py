@@ -15,6 +15,16 @@ ACCEPTANCE_HEADING = re.compile(
     r"^#{1,6}\s*(acceptance criteria|acceptance|akzeptanzkriterien|abnahmekriterien)\b",
     re.IGNORECASE,
 )
+ACCEPTANCE_LABEL = re.compile(
+    r"^(acceptance criteria|acceptance|akzeptanzkriterien|abnahmekriterien)\s*:?\s*$",
+    re.IGNORECASE,
+)
+SECTION_LABEL = re.compile(
+    r"^(#{1,6}\s+.+|(?:context|task|notes?|blocked by|non-goals?|affected areas|"
+    r"what to build|question|problem|proposal|scope|background|goal|why|how|summary|"
+    r"part \d+.*|follow-up.*))\s*:?\s*$",
+    re.IGNORECASE,
+)
 HEADING = re.compile(r"^(#{1,6})\s+")
 PLACEHOLDER = re.compile(r"\b(TBD|TODO)\b")
 OPEN_BOX = re.compile(r"^\s*[-*]\s*\[ \]")
@@ -54,6 +64,18 @@ def _open_box_outside_acceptance(body: str) -> bool:
                 acceptance_level = level
             elif in_acceptance and level <= acceptance_level:
                 in_acceptance = False
+            elif in_acceptance:
+                # deeper heading inside acceptance ends only by level rule above;
+                # treat other markdown headings at same level as leaving.
+                pass
+            continue
+        stripped = line.strip()
+        if ACCEPTANCE_LABEL.match(stripped):
+            in_acceptance = True
+            acceptance_level = 1
+            continue
+        if in_acceptance and stripped and SECTION_LABEL.match(stripped):
+            in_acceptance = False
         if OPEN_BOX.match(line) and not in_acceptance:
             return True
     return False
