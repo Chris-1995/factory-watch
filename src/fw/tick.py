@@ -109,20 +109,13 @@ class Watcher:
                     summary["merge_started"].append(number)
             elif run.status not in TERMINAL and not self.fresh(run):
                 if self.state.once(f"stale:{run.name}"):
-                    self.send(f"Lauf {run.name} steht seit über {self.cfg.stale_hours} h auf {run.status}.")
                     summary["stale"].append(run.name)
 
         if merged_new:
-            mehr = "" if len(merged_new) <= 15 else f" … {len(merged_new) - 15} weitere"
-            self.send("Gemergt: " + ", ".join(merged_new[:15]) + mehr)
             summary["merged"] = merged_new
         if retry_done:
             number, verb = retry_done
-            self.send(f"Issue #{number} hängt. Einmal {verb}.")
             summary["retried"].append(retry_done)
-        if blocked_new:
-            mehr = "" if len(blocked_new) <= 15 else f"\n… {len(blocked_new) - 15} weitere"
-            self.send("Wartet auf dich:\n" + "\n".join(blocked_new[:15]) + mehr)
         self.state.set("blocked_old", sorted(set(old_blocked)))
 
     def start_next(self, issues: list[dict], runs: list[Run], open_numbers: set[int], summary: dict) -> None:
