@@ -269,8 +269,12 @@ class Watcher:
             self.state.set("installed_at", self.now.isoformat())
         summary = {
             "started": [], "merged": [], "merge_started": [], "blocked": [],
-            "retried": [], "stale": [], "deployed": "", "deploy_failed": "", "digest": "", "idle": "",
+            "retried": [], "stale": [], "deployed": "", "deploy_failed": "", "digest": "",
+            "idle": "", "check": "",
         }
+        check = self.factory.check(self.dry)
+        if check:
+            summary["check"] = check.splitlines()
         issues = self.gh.open_issues()
         open_numbers = {int(i["number"]) for i in issues}
         runs = self.factory.runs()

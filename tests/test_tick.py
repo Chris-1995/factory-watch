@@ -84,6 +84,9 @@ class FakeFactory:
     def act(self, verb, thread, dry=False):
         self.acted.append((verb, thread))
 
+    def check(self, dry=False):
+        return ""
+
 
 def watcher(tmp, gh=None, factory=None, state=None, cfg=None, **kw):
     cfg = cfg or replace(Config(), digest_hour=23)
@@ -196,6 +199,34 @@ class TickTest(unittest.TestCase):
             w.tick()
             self.assertEqual(len(factory.acted), 1)
             self.assertEqual(state.get("blocked_old"), ["#9"])
+
+    def test_check_runs_before_reading_the_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            order = []
+
+            class Ordered(FakeFactory):
+                def check(self, dry=False):
+                    order.append("check")
+                    return ""
+
+                def runs(self):
+                    order.append("runs")
+                    return []
+
+            w, _, _ = watcher(tmp, FakeGh(subs=[{"state": "open"}]), Ordered())
+            w.tick()
+            self.assertEqual(order[:2], ["check", "runs"])
+
+    def test_check_report_is_in_the_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+
+            class Reporting(FakeFactory):
+                def check(self, dry=False):
+                    return "repaired x/run.json from the checkpoint"
+
+            w, _, _ = watcher(tmp, FakeGh(subs=[{"state": "open"}]), Reporting())
+            summary = w.tick()
+            self.assertEqual(summary["check"], ["repaired x/run.json from the checkpoint"])
 
     def test_merged_is_reported_once(self):
         with tempfile.TemporaryDirectory() as tmp:

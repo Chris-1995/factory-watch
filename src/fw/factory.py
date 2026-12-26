@@ -104,3 +104,12 @@ class Factory:
 
     def act(self, verb: str, thread: str, dry: bool = False) -> None:
         self._run(self.act_command(verb, thread), dry)
+
+    def check(self, dry: bool = False) -> str:
+        """Sync the factory's run files with its checkpoints; return its report."""
+        cmd = [self.binary, "check"] + (["--dry-run"] if dry else [])
+        try:
+            proc = self.runner(cmd)
+        except OSError:
+            return ""
+        return (proc.stdout or proc.stderr or "").strip()

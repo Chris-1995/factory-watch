@@ -21,6 +21,8 @@ wartet.
 - **Merge**: ein Lauf mit grünen Checks (`checks_passed`) wird gemergt.
 - **Deploy**: wenn die Map abgeschlossen ist (oder die Queue leerläuft), geht das neueste
   Release-AAB in die Play Console, der Test-Link kommt per Telegram.
+- **Check**: zu Beginn jedes Ticks läuft `factory check` und gleicht die Run-Dateien
+  mit den Checkpoints ab; ein Bericht steht als `check` in der Ausgabe.
 - **Meldungen**: Abschluss, Stillstand, Entscheidungsbedarf. Nicht pickbare Issues
   stehen einmal am Tag in einer Zusammenfassung.
 
