@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from . import config
-from .factory import Factory
+from .factory import TERMINAL, Factory
 from .github import GitHub
 from .notify import Notifier, default_runner
 from .queue import order
@@ -62,7 +62,7 @@ def cmd_status(args) -> int:
         print(f"  #{issue['number']} {issue['title']}")
     print("\nLäufe (nicht beendet):")
     for run in runs:
-        if run.status not in {"merged", "needs_human"}:
+        if run.status not in TERMINAL:
             print(f"  {run.name}: {run.status} · {run.pr_url}")
     return 0
 

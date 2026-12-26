@@ -154,6 +154,49 @@ class TickTest(unittest.TestCase):
             self.assertEqual(factory.acted, [])
             self.assertEqual(state.get("blocked_old"), ["#8"])
 
+    def test_failed_run_is_retried_once_then_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(subs=[{"state": "open"}])
+            factory = FakeFactory([run("x-7", "failed", 7, reason="implementation failed: Model unavailable")])
+            w, notifier, state = watcher(tmp, gh, factory)
+            first = w.tick()
+            self.assertEqual(factory.acted, [("retry", "x-7")])
+            self.assertEqual(first["retried"], [("7", "retry")])
+            second = w.tick()
+            self.assertEqual(len(factory.acted), 1)
+            self.assertEqual(second["blocked"], [7])
+
+    def test_old_failed_run_is_not_retried(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(subs=[{"state": "open"}])
+            alt = NOW.timestamp() - 9 * 3600
+            factory = FakeFactory([run("x-8", "failed", 8, mtime=alt, reason="alt")])
+            w, _, state = watcher(tmp, gh, factory)
+            w.tick()
+            self.assertEqual(factory.acted, [])
+            self.assertEqual(state.get("blocked_old"), ["#8"])
+
+    def test_failed_run_does_not_block_the_queue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(issues=[issue(3)], subs=[{"state": "open"}])
+            factory = FakeFactory([run("x-2", "failed", 2, reason="x")])
+            w, _, _ = watcher(tmp, gh, factory)
+            summary = w.tick()
+            self.assertEqual(summary["started"], [3])
+
+    def test_stale_run_is_resumed_once_then_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(subs=[{"state": "open"}])
+            alt = NOW.timestamp() - 9 * 3600
+            factory = FakeFactory([run("x-9", "pr_open", 9, mtime=alt)])
+            w, _, state = watcher(tmp, gh, factory)
+            first = w.tick()
+            self.assertEqual(factory.acted, [("resume", "x-9")])
+            self.assertEqual(first["stale"], ["x-9"])
+            w.tick()
+            self.assertEqual(len(factory.acted), 1)
+            self.assertEqual(state.get("blocked_old"), ["#9"])
+
     def test_merged_is_reported_once(self):
         with tempfile.TemporaryDirectory() as tmp:
             gh = FakeGh(subs=[{"state": "open"}])

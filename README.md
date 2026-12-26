@@ -14,7 +14,10 @@ wartet.
 - **Pickbar** ist ein Issue nur mit klarem Umfang, ohne offene Frage und ohne
   Ausschluss-Label. Die Regeln stehen in `src/fw/readiness.py` und im Glossar.
 - **Läufe**: genau ein aktiver Factory-Lauf gleichzeitig. `needs_human` bekommt
-  einen automatischen `retry` oder `resume`; danach wird gemeldet.
+  einen automatischen `retry` oder `resume`; danach wird gemeldet. Ein frischer
+  `failed`-Lauf wird einmal von seinem fehlgeschlagenen Knoten neu gestartet, ein
+  steckengebliebener Lauf (`stale`) einmal `resume`t; bleibt er danach stehen, steht
+  er in der täglichen Meldung.
 - **Merge**: ein Lauf mit grünen Checks (`checks_passed`) wird gemergt.
 - **Deploy**: wenn die Map abgeschlossen ist (oder die Queue leerläuft), geht das neueste
   Release-AAB in die Play Console, der Test-Link kommt per Telegram.

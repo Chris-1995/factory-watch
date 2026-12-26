@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-TERMINAL = {"merged", "needs_human"}
+TERMINAL = {"merged", "needs_human", "failed"}
 
 
 def _dbus_env() -> dict[str, str]:

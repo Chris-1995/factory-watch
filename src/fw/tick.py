@@ -103,13 +103,30 @@ class Watcher:
                 elif (policy or retried.get(run.name, 0) >= 1) and self.state.once(f"blocked:{run.name}"):
                     blocked_new.append(f"#{number} {run.reason or 'Entscheidung nötig'}")
                     summary["blocked"].append(number)
+            elif run.status == "failed":
+                # A failed run is retried once from its failed node; if it fails again
+                # it is reported and waits for a human.
+                if not self.fresh(run):
+                    old_blocked.append(f"#{number}")
+                elif retried.get(run.name, 0) < 1 and retry_done is None:
+                    self.factory.act("retry", run.name, self.dry)
+                    retried[run.name] = 1
+                    retry_done = (str(number), "retry")
+                elif self.state.once(f"blocked:{run.name}"):
+                    blocked_new.append(f"#{number} {run.reason or 'Lauf fehlgeschlagen'}")
+                    summary["blocked"].append(number)
             elif run.status == "checks_passed":
                 if self.state.once(f"merge:{run.name}"):
                     self.factory.act("merge", run.name, self.dry)
                     summary["merge_started"].append(number)
             elif run.status not in TERMINAL and not self.fresh(run):
+                # A run the server restart or a crash left behind: resume from the
+                # checkpoint. If it is still stale next time, it is reported instead.
                 if self.state.once(f"stale:{run.name}"):
+                    self.factory.act("resume", run.name, self.dry)
                     summary["stale"].append(run.name)
+                else:
+                    old_blocked.append(f"#{number}")
 
         if merged_new:
             summary["merged"] = merged_new
