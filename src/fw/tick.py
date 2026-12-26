@@ -96,7 +96,9 @@ class Watcher:
                     # Alte Läufe werden nicht automatisch geweckt, nur gesammelt gemeldet.
                     old_blocked.append(f"#{number}")
                 elif not policy and retried.get(run.name, 0) < 1 and retry_done is None:
-                    verb = "retry" if run.failed_node else "resume"
+                    # A stop with a failed node is retried; any other stop continues
+                    # from the plan that fits its reason (`resume` does nothing here).
+                    verb = "retry" if run.failed_node else "continue"
                     self.factory.act(verb, run.name, self.dry)
                     retried[run.name] = 1
                     retry_done = (str(number), verb)

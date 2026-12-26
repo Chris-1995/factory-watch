@@ -130,7 +130,7 @@ class TickTest(unittest.TestCase):
             factory = FakeFactory([run("x-7", "needs_human", 7, reason="Konflikt")])
             w, notifier, _ = watcher(tmp, gh, factory)
             w.tick()
-            self.assertEqual(factory.acted, [("resume", "x-7")])
+            self.assertEqual(factory.acted, [("continue", "x-7")])
             w.tick()
             self.assertEqual(len(factory.acted), 1)
             self.assertFalse(any("Wartet auf dich" in m for m in notifier.sent))
