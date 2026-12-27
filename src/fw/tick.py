@@ -92,17 +92,22 @@ class Watcher:
                     self.state.once(f"merged:{run.name}")
             elif run.status == "needs_human":
                 policy = is_policy_stop(run)
-                if not self.fresh(run):
+                if policy:
+                    # Größe ist kein Halt für den Wächter: approved, CI grün, Gate grün.
+                    if self.state.once(f"merge:{run.name}"):
+                        self.factory.act("merge", run.name, self.dry)
+                        summary["merge_started"].append(number)
+                elif not self.fresh(run):
                     # Alte Läufe werden nicht automatisch geweckt, nur gesammelt gemeldet.
                     old_blocked.append(f"#{number}")
-                elif not policy and retried.get(run.name, 0) < 1 and retry_done is None:
+                elif retried.get(run.name, 0) < 1 and retry_done is None:
                     # A stop with a failed node is retried; any other stop continues
                     # from the plan that fits its reason (`resume` does nothing here).
                     verb = "retry" if run.failed_node else "continue"
                     self.factory.act(verb, run.name, self.dry)
                     retried[run.name] = 1
                     retry_done = (str(number), verb)
-                elif (policy or retried.get(run.name, 0) >= 1) and self.state.once(f"blocked:{run.name}"):
+                elif self.state.once(f"blocked:{run.name}"):
                     blocked_new.append(f"#{number} {run.reason or 'Entscheidung nötig'}")
                     summary["blocked"].append(number)
             elif run.status == "failed":

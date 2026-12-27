@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 from dataclasses import dataclass
@@ -37,6 +38,10 @@ class Run:
     failed_node: str
     issue_number: int | None
     mtime: float
+    verdict: str = ""
+    ci: str = ""
+    gate: str = ""
+    draft: bool = False
 
 
 def issue_number_from_name(name: str) -> int | None:
@@ -44,13 +49,23 @@ def issue_number_from_name(name: str) -> int | None:
     return int(tail) if tail.isdigit() else None
 
 
-POLICY_HINTS = ("exceed", "blocked path", "touches a blocked path")
+THRESHOLD_RE = re.compile(r"^\d+ (changed lines|files) exceed \d+$")
 
 
 def is_policy_stop(run: Run) -> bool:
-    """Größen-Gate oder gesperrter Pfad: da hilft kein automatischer zweiter Versuch."""
-    text = (run.reason or "").lower()
-    return any(hint in text for hint in POLICY_HINTS)
+    """Nur die Auto-Merge-Größengrenze hält den Lauf: Review, CI und Gate sind grün.
+
+    Dieselbe Bedingung wie `report.is_policy_stop` in der Factory; `factory merge`
+    prüft sie noch einmal selbst.
+    """
+    if run.status != "needs_human":
+        return False
+    if run.verdict != "approve" or run.draft:
+        return False
+    if run.ci != "passed" or run.gate not in {"passed", "skipped"}:
+        return False
+    parts = [part.strip() for part in (run.reason or "").split(";") if part.strip()]
+    return bool(parts) and all(THRESHOLD_RE.match(part) for part in parts)
 
 
 def read_runs(state_dir: Path) -> list[Run]:
@@ -69,6 +84,10 @@ def read_runs(state_dir: Path) -> list[Run]:
             failed_node=str(data.get("failed_node") or ""),
             issue_number=issue_number_from_name(path.parent.name),
             mtime=path.stat().st_mtime,
+            verdict=str(data.get("verdict") or ""),
+            ci=str(data.get("ci") or ""),
+            gate=str(data.get("gate") or ""),
+            draft=bool(data.get("draft")),
         ))
     return runs
 

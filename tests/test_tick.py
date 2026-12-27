@@ -25,11 +25,13 @@ def issue(number, title="Titel", labels=(), body=LANG):
     }
 
 
-def run(name, status, number, mtime=None, reason="", pr_url="", failed_node=""):
+def run(name, status, number, mtime=None, reason="", pr_url="", failed_node="",
+        verdict="", ci="", gate="", draft=False):
     return Run(
         name=name, status=status, round=1, pr_url=pr_url, reason=reason,
         failed_node=failed_node, issue_number=number,
         mtime=mtime if mtime is not None else NOW.timestamp(),
+        verdict=verdict, ci=ci, gate=gate, draft=draft,
     )
 
 
@@ -138,14 +140,37 @@ class TickTest(unittest.TestCase):
             self.assertEqual(len(factory.acted), 1)
             self.assertFalse(any("Wartet auf dich" in m for m in notifier.sent))
 
-    def test_policy_stop_is_not_retried(self):
+    def test_policy_stop_is_merged(self):
         with tempfile.TemporaryDirectory() as tmp:
             gh = FakeGh(subs=[{"state": "open"}])
-            factory = FakeFactory([run("x-5", "needs_human", 5, reason="500 changed lines exceed 200")])
-            w, notifier, _ = watcher(tmp, gh, factory)
+            stop = run("x-5", "needs_human", 5, reason="500 changed lines exceed 200",
+                       verdict="approve", ci="passed", gate="passed")
+            factory = FakeFactory([stop])
+            w, _, _ = watcher(tmp, gh, factory)
             w.tick()
-            self.assertEqual(factory.acted, [])
-            self.assertFalse(any("Wartet auf dich" in m for m in notifier.sent))
+            self.assertEqual(factory.acted, [("merge", "x-5")])
+            w.tick()
+            self.assertEqual(len(factory.acted), 1)
+
+    def test_size_reason_with_red_ci_is_not_merged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(subs=[{"state": "open"}])
+            stop = run("x-5", "needs_human", 5, reason="500 changed lines exceed 200",
+                       verdict="approve", ci="failed", gate="")
+            factory = FakeFactory([stop])
+            w, _, _ = watcher(tmp, gh, factory)
+            w.tick()
+            self.assertEqual(factory.acted, [("continue", "x-5")])
+
+    def test_blocked_path_is_not_a_policy_stop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(subs=[{"state": "open"}])
+            stop = run("x-5", "needs_human", 5, reason=".github/workflows/android.yml touches a blocked path (.github)",
+                       verdict="approve", ci="passed", gate="passed")
+            factory = FakeFactory([stop])
+            w, _, _ = watcher(tmp, gh, factory)
+            w.tick()
+            self.assertEqual(factory.acted, [("continue", "x-5")])
 
     def test_old_needs_human_is_not_retried(self):
         with tempfile.TemporaryDirectory() as tmp:

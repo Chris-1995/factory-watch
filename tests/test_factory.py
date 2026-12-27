@@ -51,9 +51,16 @@ class RunsTest(unittest.TestCase):
     def test_policy_stop(self):
         from fw.factory import Run, is_policy_stop
         base = dict(name="x", status="needs_human", round=1, pr_url="", failed_node="",
-                    issue_number=1, mtime=0)
+                    issue_number=1, mtime=0, verdict="approve", ci="passed", gate="passed")
         self.assertTrue(is_policy_stop(Run(reason="500 changed lines exceed 200", **base)))
+        self.assertTrue(is_policy_stop(Run(reason="9 changed lines exceed 200; 7 files exceed 5", **base)))
+        self.assertTrue(is_policy_stop(Run(reason="500 changed lines exceed 200", **{**base, "gate": "skipped"})))
         self.assertFalse(is_policy_stop(Run(reason="PR conflicts with main", **base)))
+        self.assertFalse(is_policy_stop(Run(reason="500 changed lines exceed 200", **{**base, "ci": "failed"})))
+        self.assertFalse(is_policy_stop(Run(reason="500 changed lines exceed 200", **{**base, "verdict": "changes_requested"})))
+        self.assertFalse(is_policy_stop(Run(reason="500 changed lines exceed 200", **{**base, "gate": "failed"})))
+        self.assertFalse(is_policy_stop(Run(reason="500 changed lines exceed 200", **{**base, "draft": True})))
+        self.assertFalse(is_policy_stop(Run(reason=".github/x touches a blocked path (.github)", **base)))
 
 
 if __name__ == "__main__":

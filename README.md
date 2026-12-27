@@ -13,8 +13,10 @@ wartet.
 - **Queue**: offene Issues, Bugs zuerst, dann `priority: high`, dann nach Nummer.
 - **Pickbar** ist ein Issue nur mit klarem Umfang, ohne offene Frage und ohne
   Ausschluss-Label. Die Regeln stehen in `src/fw/readiness.py` und im Glossar.
-- **Läufe**: genau ein aktiver Factory-Lauf gleichzeitig. `needs_human` bekommt
-  einen automatischen `retry` oder `resume`; danach wird gemeldet. Ein frischer
+- **Läufe**: genau ein aktiver Factory-Lauf gleichzeitig. Ein Policy-Stopp (Review
+  `approve`, CI grün, Gate grün, nur die Größengrenze) wird gemergt; die
+  Größengrenze gilt für den Wächter nicht. Andere `needs_human`-Stopps bekommen
+  automatisch `retry` oder `continue`; danach wird gemeldet. Ein frischer
   `failed`-Lauf wird einmal von seinem fehlgeschlagenen Knoten neu gestartet, ein
   steckengebliebener Lauf (`stale`) einmal `resume`t; bleibt er danach stehen, steht
   er in der täglichen Meldung.
