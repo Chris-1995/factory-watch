@@ -80,6 +80,7 @@ class Watcher:
         blocked_new: list[str] = []
         old_blocked: list[str] = []
         retry_done: tuple[str, str] | None = None
+        merges_left = self.cfg.max_merges_per_tick
         for run in runs:
             number = run.issue_number or "?"
             if run.status == "merged":
@@ -94,9 +95,10 @@ class Watcher:
                 policy = is_policy_stop(run)
                 if policy:
                     # Größe ist kein Halt für den Wächter: approved, CI grün, Gate grün.
-                    if self.state.once(f"merge:{run.name}"):
+                    if merges_left > 0 and self.state.once(f"merge:{run.name}"):
                         self.factory.act("merge", run.name, self.dry)
                         summary["merge_started"].append(number)
+                        merges_left -= 1
                 elif not self.fresh(run):
                     # Alte Läufe werden nicht automatisch geweckt, nur gesammelt gemeldet.
                     old_blocked.append(f"#{number}")

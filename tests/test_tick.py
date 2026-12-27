@@ -152,6 +152,23 @@ class TickTest(unittest.TestCase):
             w.tick()
             self.assertEqual(len(factory.acted), 1)
 
+    def test_one_policy_stop_merge_per_tick(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = FakeGh(subs=[{"state": "open"}])
+            stops = [
+                run("x-5", "needs_human", 5, reason="500 changed lines exceed 200",
+                    verdict="approve", ci="passed", gate="passed"),
+                run("x-6", "needs_human", 6, reason="300 changed lines exceed 200",
+                    verdict="approve", ci="passed", gate="passed"),
+            ]
+            factory = FakeFactory(stops)
+            w, _, _ = watcher(tmp, gh, factory)
+            first = w.tick()
+            self.assertEqual(first["merge_started"], [5])
+            second = w.tick()
+            self.assertEqual(second["merge_started"], [6])
+            self.assertEqual(factory.acted, [("merge", "x-5"), ("merge", "x-6")])
+
     def test_size_reason_with_red_ci_is_not_merged(self):
         with tempfile.TemporaryDirectory() as tmp:
             gh = FakeGh(subs=[{"state": "open"}])

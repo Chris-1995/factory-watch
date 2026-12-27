@@ -15,7 +15,7 @@ wartet.
   Ausschluss-Label. Die Regeln stehen in `src/fw/readiness.py` und im Glossar.
 - **Läufe**: genau ein aktiver Factory-Lauf gleichzeitig. Ein Policy-Stopp (Review
   `approve`, CI grün, Gate grün, nur die Größengrenze) wird gemergt; die
-  Größengrenze gilt für den Wächter nicht. Andere `needs_human`-Stopps bekommen
+  Größengrenze gilt für den Wächter nicht (`max_merges_per_tick`, Standard 1 pro Tick). Andere `needs_human`-Stopps bekommen
   automatisch `retry` oder `continue`; danach wird gemeldet. Ein frischer
   `failed`-Lauf wird einmal von seinem fehlgeschlagenen Knoten neu gestartet, ein
   steckengebliebener Lauf (`stale`) einmal `resume`t; bleibt er danach stehen, steht

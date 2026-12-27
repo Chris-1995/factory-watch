@@ -22,6 +22,7 @@ class Config:
     checkout: str = "/home/pi/code/agent-everywhere"
     artifact: str = "agent-everywhere-release"
     max_starts_per_tick: int = 1
+    max_merges_per_tick: int = 1
     stale_hours: int = 8
     digest_hour: int = 9
     label_not_ready: str = "factory:not-ready"
