@@ -35,7 +35,10 @@ bin/factory-watch explain    # je Issue: pickbar oder Grund
 bin/factory-watch --dry-run  # nichts starten, senden oder schreiben
 ```
 
-Die Automation `factory-watch` in opencode ruft `bin/factory-watch` alle 15 Minuten auf.
+Die Automation `factory-watch` in opencode ruft alle 15 Minuten einen Subagenten
+(Modell `opencode-go/deepseek-v4.1-flash`) auf. Der lädt den Skill `factory-watch`,
+führt zuerst `bin/factory-watch` aus und löst danach die steckengebliebenen Läufe nach
+der Tabelle im Skill (ADR 0002).
 
 ## Konfiguration
 
