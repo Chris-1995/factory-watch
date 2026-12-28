@@ -2,7 +2,7 @@
 
 Ein Hintergrund-Beobachter für die Software Factory auf dem Pi.
 
-Alle 15 Minuten sieht er nach der Issue-Liste von `Chris-1995/agent-everywhere` und den
+Einmal pro Stunde sieht er nach der Issue-Liste von `Chris-1995/agent-everywhere` und den
 Factory-Läufen. Er baut eine Queue, startet den nächsten pickbaren Lauf, überwacht
 hängende Läufe, mergt grüne Ergebnisse, lädt abgeschlossene Features in die Play
 Console und meldet sich per Telegram, wenn etwas fertig ist oder auf eine Entscheidung
@@ -37,7 +37,7 @@ bin/factory-watch explain    # je Issue: pickbar oder Grund
 bin/factory-watch --dry-run  # nichts starten, senden oder schreiben
 ```
 
-Die Automation `factory-watch` in opencode ruft alle 15 Minuten einen Subagenten
+Die Automation `factory-watch` in opencode ruft einmal pro Stunde (Cron `0 * * * *`) einen Subagenten
 (Modell `opencode-go/deepseek-v4.1-flash`) auf. Der lädt den Skill `factory-watch`,
 führt zuerst `bin/factory-watch` aus und löst danach die steckengebliebenen Läufe nach
 der Tabelle im Skill (ADR 0002).

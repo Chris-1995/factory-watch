@@ -29,3 +29,8 @@ Jeder Tick ist ein eigener Prozess (`bin/factory-watch`), der seinen Zustand in
 - Reaktionen dauern bis zu 15 Minuten. Für Läufe, die Stunden dauern, ist das genug.
 - Der Tick muss idempotent sein: ein doppelt gestarteter Tick darf keinen zweiten Lauf
   für dasselbe Issue starten.
+
+## Nachtrag 28.12.2026
+
+Der Takt ist auf eine Stunde geändert (Cron `0 * * * *`), damit der Agentenschritt
+nicht viermal pro Stunde läuft.

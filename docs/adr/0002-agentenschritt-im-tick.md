@@ -27,3 +27,8 @@ Tabelle im Skill: Policy-Stopp mergen, Konflikt fortsetzen, CI-Fehler neu starte
   Läufe starten detached per `systemd-run --user`.
 - Der Agent soll nach derselben Tabelle entscheiden wie ein Mensch und nur bei
   fachlichen Zweifeln stehen lassen.
+
+## Nachtrag 28.12.2026
+
+Der Takt ist auf eine Stunde geändert (Cron `0 * * * *`). Der Agentenschritt läuft
+weiterhin einmal pro Tick.

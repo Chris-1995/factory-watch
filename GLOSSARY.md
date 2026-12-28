@@ -42,7 +42,7 @@ Wayfinder-Map: alle Map-Tickets und die Build-Queue geschlossen. Ist keine Map
 erkennbar, gilt: Queue leer.
 
 ## Tick
-Ein Lauf der Automation, alle 15 Minuten. Jeder Tick ist ein eigener Prozess; der
+Ein Lauf der Automation, einmal pro Stunde. Jeder Tick ist ein eigener Prozess; der
 Zustand zwischen Ticks liegt in `~/.local/state/factory-watch/state.json`.
 
 ## AAB
